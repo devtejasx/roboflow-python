@@ -417,6 +417,46 @@ class TestProject(RoboflowTest):
             self.assertIsInstance(entry, dict)
             self.assertEqual(entry["image"]["id"], f"img-{i}")
 
+    def test_hosted_image_with_local_path_fails_before_any_request(self):
+        """hosted_image=True with a local path used to reach the API, which answered 500 (#233)."""
+        local_file = "tests/images/rabbit.JPG"
+        requests_before = len(responses.calls)
+
+        scenarios = {
+            "upload file": lambda: self.project.upload(local_file, hosted_image=True),
+            "upload directory": lambda: self.project.upload("tests/images", hosted_image=True),
+            "single_upload": lambda: self.project.single_upload(local_file, hosted_image=True),
+            "upload_image": lambda: self.project.upload_image(local_file, hosted_image=True),
+            "missing file": lambda: self.project.upload_image("no/such/image.jpg", hosted_image=True),
+        }
+
+        for desc, call in scenarios.items():
+            with self.subTest(scenario=desc):
+                with self.assertRaises(ImageUploadError) as error:
+                    call()
+
+                self.assertIn("is a local path", str(error.exception))
+                self.assertEqual(error.exception.retries, 0)
+                self.assertEqual(len(responses.calls), requests_before)
+
+    def test_upload_url_is_hosted_with_or_without_the_flag(self):
+        """upload() recognizes a URL on its own, and hosted_image=True keeps working for one (#233)."""
+        image_url = "https://example.invalid/rabbit.jpg"
+
+        for kwargs in ({}, {"hosted_image": True}):
+            with self.subTest(kwargs=kwargs):
+                responses.add(
+                    responses.POST,
+                    f"{API_URL}/dataset/{PROJECT_NAME}/upload",
+                    json={"success": True, "id": "hosted-id"},
+                    status=200,
+                )
+
+                result = self.project.upload(image_url, **kwargs)
+
+                self.assertEqual(result[0]["image"]["id"], "hosted-id")
+                self.assertEqual(responses.calls[-1].request.params["image"], image_url)
+
     def test_image_success(self):
         image_id = "test-image-id"
         expected_url = f"{API_URL}/{WORKSPACE_NAME}/{PROJECT_NAME}/images/{image_id}?api_key={ROBOFLOW_API_KEY}"

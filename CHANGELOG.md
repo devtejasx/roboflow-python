@@ -38,6 +38,11 @@ All notable changes to this project will be documented in this file.
   instead of a key, now takes you to your API keys. It used to open a "Train a
   Custom Model" dialog
   ([#634](https://github.com/roboflow/roboflow-python/pull/634)).
+- `Project.upload`, `single_upload` and `upload_image` raise an
+  `ImageUploadError` that names the problem when `hosted_image=True` is passed
+  with a local path. The path used to be sent to the API as if it were a URL,
+  which answered `500: Unknown error`
+  ([#233](https://github.com/roboflow/roboflow-python/issues/233)).
 
 ## 1.7.5
 

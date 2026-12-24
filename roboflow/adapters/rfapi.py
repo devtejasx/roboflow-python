@@ -741,7 +741,7 @@ def upload_image(
 
     Args:
         image_path (str): path to image you'd like to upload
-        hosted_image (bool): whether the image is hosted on Roboflow
+        hosted_image (bool): whether image_path is a URL for the API to fetch, rather than a local file
         split (str): the dataset split the image to
         metadata (dict, optional): custom key-value metadata to attach to the image.
             Example: {"camera_id": "cam001", "location": "warehouse"}

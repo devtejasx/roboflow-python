@@ -423,7 +423,8 @@ class Project:
             image_path (str): path to image you'd like to upload
             annotation_path (str): path to the annotation file. If not provided, the image will be uploaded without annotation.
                 Special case: in classification projects, this can instead be a class name. e.g. "dog".
-            hosted_image (bool): whether the image is hosted
+            hosted_image (bool): whether ``image_path`` is a URL. An http(s) URL is recognized on its own, so you
+                don't need to set this. ``True`` with a local path raises ``ImageUploadError``.
             image_id (str): id of the image
             split (str): which split to upload to - "train", "valid" or "test"
             num_retry_uploads (int): how many times to retry upload on failure
@@ -531,6 +532,13 @@ class Project:
         metadata: Optional[Dict] = None,
         **kwargs,
     ):
+        # The API fetches a hosted image by URL, so a local path can only come back as an opaque 500.
+        if hosted_image and "://" not in image_path:
+            raise ImageUploadError(
+                f"hosted_image=True expects an image URL, but [ {image_path} ] is a local path."
+                " Remove hosted_image to upload a local image."
+            )
+
         project_url = self.id.rsplit("/")[1]
 
         if tag_names is None:
