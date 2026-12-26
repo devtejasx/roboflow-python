@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `image_bytes` in `Project.upload()`, `single_upload()` and `upload_image()`
+  uploads an image that is not on disk, such as a video frame:
+  `project.upload("frame-1.jpg", image_bytes=jpeg.tobytes())`. The bytes must be
+  in an image format; `image_path` gives the image its name
+  ([#426](https://github.com/roboflow/roboflow-python/issues/426)).
 - Auto Label with a saved Workflow:
   `Project.autolabel("batch-id", model="vehicle-detector", model_type="workflow", workflow_output="predictions", class_mapping={"car": "vehicle"})`
   and `roboflow autolabel start --model-type workflow --workflow-output

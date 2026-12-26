@@ -213,6 +213,19 @@ class TestUploadImage(unittest.TestCase):
     def _reset_responses(self):
         responses.reset()
 
+    @responses.activate
+    def test_upload_image_from_bytes(self):
+        """`image_bytes` is uploaded under the name in `image_path`, without reading a file."""
+        responses.add(responses.POST, f"{API_URL}/dataset/{self.PROJECT_URL}/upload", json={"success": True})
+
+        upload_image(self.API_KEY, self.PROJECT_URL, "camera/frame-1.png", image_bytes=b"\x89PNG frame")
+
+        body = responses.calls[0].request.body
+        self.assertIn(b'name="file"; filename="frame-1.png"', body)
+        self.assertIn(b"Content-Type: image/png", body)
+        self.assertIn(b"\x89PNG frame", body)
+        self.assertNotIn("image_bytes", responses.calls[0].request.url)
+
 
 class TestUploadConnectionReuse(unittest.TestCase):
     """Image uploads and annotation saves over a real local server, counting TCP connections."""

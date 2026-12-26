@@ -414,13 +414,14 @@ class Project:
         tag_names: Optional[List[str]] = None,
         is_prediction: bool = False,
         metadata: Optional[Dict] = None,
+        image_bytes: Optional[bytes] = None,
         **kwargs,
     ):
         """
         Upload an image or annotation to the Roboflow API.
 
         Args:
-            image_path (str): path to image you'd like to upload
+            image_path (str): path to image you'd like to upload. With `image_bytes`, only its name is used.
             annotation_path (str): path to the annotation file. If not provided, the image will be uploaded without annotation.
                 Special case: in classification projects, this can instead be a class name. e.g. "dog".
             hosted_image (bool): whether the image is hosted
@@ -432,6 +433,8 @@ class Project:
             is_prediction (bool): whether the annotation data is a prediction rather than ground truth
             metadata (dict, optional): custom key-value metadata to attach to the image.
                 Example: {"camera_id": "cam001", "location": "warehouse"}
+            image_bytes (bytes, optional): content of the image file, for an image that is not on disk, such as
+                a video frame. The bytes must be in an image format, not raw pixels.
 
         Returns:
             A list of result dicts (one per successfully uploaded image), regardless of
@@ -448,10 +451,31 @@ class Project:
             >>> project = rf.workspace().project("PROJECT_ID")
 
             >>> project.upload(image_path="YOUR_IMAGE.jpg")
+
+            >>> _, jpeg = cv2.imencode(".jpg", frame)
+
+            >>> project.upload(image_path="frame-1.jpg", image_bytes=jpeg.tobytes())
         """  # noqa: E501 // docs
 
         if tag_names is None:
             tag_names = []
+
+        if image_bytes is not None:
+            return [
+                self.single_upload(
+                    image_path=image_path,
+                    annotation_path=annotation_path,
+                    image_id=image_id,
+                    split=split,
+                    num_retry_uploads=num_retry_uploads,
+                    batch_name=batch_name,
+                    tag_names=tag_names,
+                    is_prediction=is_prediction,
+                    metadata=metadata,
+                    image_bytes=image_bytes,
+                    **kwargs,
+                )
+            ]
 
         is_hosted = image_path.startswith("http://") or image_path.startswith("https://")
         if is_hosted:
@@ -529,6 +553,7 @@ class Project:
         sequence_number=None,
         sequence_size=None,
         metadata: Optional[Dict] = None,
+        image_bytes: Optional[bytes] = None,
         **kwargs,
     ):
         project_url = self.id.rsplit("/")[1]
@@ -552,6 +577,7 @@ class Project:
                 sequence_number=sequence_number,
                 sequence_size=sequence_size,
                 metadata=metadata,
+                image_bytes=image_bytes,
                 **kwargs,
             )
         except ImageUploadError as e:
@@ -655,6 +681,7 @@ class Project:
         sequence_size=None,
         metadata: Optional[Dict] = None,
         add_to_dataset: Optional[bool] = None,
+        image_bytes: Optional[bytes] = None,
         **kwargs,
     ):
         if tag_names is None:
@@ -682,6 +709,7 @@ class Project:
                 sequence_number,
                 sequence_size,
                 metadata=metadata,
+                image_bytes=image_bytes,
                 **kwargs,
             )
             image_id = uploaded_image["id"]  # type: ignore[index]

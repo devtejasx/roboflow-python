@@ -394,6 +394,19 @@ class TestProject(RoboflowTest):
         self.assertIn("upload_time", entry)
         self.assertIn("upload_retry_attempts", entry)
 
+    def test_upload_image_bytes(self):
+        """upload() takes the content of an image that is not on disk (#426)."""
+        responses.add(
+            responses.POST,
+            f"{API_URL}/dataset/{PROJECT_NAME}/upload?api_key={ROBOFLOW_API_KEY}&batch={DEFAULT_BATCH_NAME}",
+            json={"success": True, "id": "frame-id"},
+            status=200,
+        )
+
+        result = self.project.upload("frame-1.jpg", image_bytes=b"jpeg bytes")
+
+        self.assertEqual([entry["image"]["id"] for entry in result], ["frame-id"])
+
     def test_upload_directory_returns_list_of_results(self):
         """upload() should return a list of single_upload results for a directory (#254)."""
         test_dir = "tests/images"

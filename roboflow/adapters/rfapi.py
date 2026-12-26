@@ -734,13 +734,15 @@ def upload_image(
     sequence_number: Optional[int] = None,
     sequence_size: Optional[int] = None,
     metadata: Optional[Dict] = None,
+    image_bytes: Optional[bytes] = None,
     **kwargs,
 ):
     """
     Upload an image to a specific project.
 
     Args:
-        image_path (str): path to image you'd like to upload
+        image_path (str): path to image you'd like to upload. With `image_bytes`, only its name is used.
+        image_bytes (bytes, optional): content of the image file, for an image that is not on disk
         hosted_image (bool): whether the image is hosted on Roboflow
         split (str): the dataset split the image to
         metadata (dict, optional): custom key-value metadata to attach to the image.
@@ -752,10 +754,11 @@ def upload_image(
         tag_names = []
 
     # If image is not a hosted image
-    if not hosted_image:
+    if image_bytes is not None or not hosted_image:
         image_name = os.path.basename(image_path)
-        with open(image_path, "rb") as fh:
-            image_bytes = fh.read()
+        if image_bytes is None:
+            with open(image_path, "rb") as fh:
+                image_bytes = fh.read()
         content_type = mimetypes.guess_type(image_path)[0] or "application/octet-stream"
 
         upload_url = _local_upload_url(
